@@ -1,0 +1,117 @@
+{
+  "dataset": {
+    "root": "D:/Dataset/Multimodal Dataset for Gas Detection and Classification",
+    "thermal_images_subdir": "Thermal Camera Images",
+    "gas_sensor_csv_subpath": "Gas Sensors Measurements/Gas_Sensors_Measurements.csv",
+    "data_dir": "data",
+    "kg_edges_csv": "kg_edges.csv",
+    "kg_nodes_csv": "kg_nodes.csv",
+    "output_dir": "output",
+    "label_column": "Gas",
+    "image_name_column": "Corresponding Image Name",
+    "sensor_feature_names": [
+      "MQ2",
+      "MQ3",
+      "MQ5",
+      "MQ6",
+      "MQ7",
+      "MQ8",
+      "MQ135"
+    ],
+    "gas_classes": [
+      "NoGas",
+      "Perfume",
+      "Smoke",
+      "Mixture"
+    ],
+    "split": {
+      "train": 0.7,
+      "val": 0.15,
+      "test": 0.15
+    }
+  },
+  "data": {
+    "image_size": 256,
+    "batch_size": 32,
+    "image_normalize_mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "image_normalize_std": [
+      0.229,
+      0.224,
+      0.225
+    ]
+  },
+  "model": {
+    "image_encoder_type": "resnet",
+    "cnn_base_filter": 32,
+    "embed_dim": 512,
+    "image_projection_dropout": 0.1,
+    "clinical_hidden_dim": 256,
+    "clinical_dropout": 0.1,
+    "fusion_heads": 8,
+    "fusion_ffn_multiplier": 2.0,
+    "kg_in_channels": 128,
+    "kg_hidden_channels": 256,
+    "kg_heads_layer1": 4,
+    "reasoning_heads": 8,
+    "reasoning_gate_hidden_dim": 512,
+    "classifier_hidden_dim": 128
+  },
+  "training": {
+    "seed": 42,
+    "patience": 10,
+    "num_workers": 0,
+    "pin_memory": true,
+    "freeze_vision": true,
+    "lr_with_kg": 0.0007,
+    "lr_without_kg": 0.001,
+    "grad_clip_max_norm": 1.0
+  },
+  "kg_loss": {
+    "label_smoothing": 0.05,
+    "enable_entropy": true,
+    "entropy_weight": 0.005,
+    "enable_graph_coherence": true,
+    "graph_coherence_weight": 0.1
+  },
+  "kg_builder": {
+    "auto_generate": false,
+    "use_train_split_only": true,
+    "top_k_sensor_per_class": 4,
+    "min_sensor_class_effect": 0.25,
+    "min_sensor_correlation": 0.35,
+    "max_sensor_sensor_edges": 14,
+    "top_k_class_neighbors": 2,
+    "min_class_similarity": 1.1,
+    "reverse_edge_scale": 0.8
+  },
+  "modes": [
+    [
+      "Image-only Baseline",
+      "image_only",
+      false,
+      "img_only"
+    ],
+    [
+      "Sensor-only Baseline",
+      "sensor_only",
+      false,
+      "sensor_only"
+    ],
+    [
+      "Fusion Baseline (No MKG)",
+      "multimodal",
+      false,
+      "fusion_baseline"
+    ],
+    [
+      "NeSy (MKG)",
+      "multimodal",
+      true,
+      "nesy"
+    ]
+  ]
+}

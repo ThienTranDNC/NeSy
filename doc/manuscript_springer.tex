@@ -1,0 +1,226 @@
+\documentclass[runningheads]{llncs}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{subcaption}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric}
+
+\begin{document}
+
+\title{A Knowledge-Graph-Guided Neuro-Symbolic Framework for Multimodal Gas Classification from Thermal Images and Sensor Measurements}
+
+\titlerunning{KG-Guided Neuro-Symbolic Multimodal Gas Classification}
+
+\author{First Author\inst{1} \and Second Author\inst{1}}
+
+\authorrunning{F. Author et al.}
+
+\institute{Affiliation, City, Country \\
+\email{author@institution.edu}}
+
+\maketitle
+
+\begin{abstract}
+Gas detection and gas classification systems increasingly rely on multimodal sensing pipelines that combine visual and tabular signals. This paper presents a knowledge-graph-guided neuro-symbolic framework for gas classification that injects structured relational knowledge into a multimodal neural architecture. The system combines a thermal-image encoder, a tabular sensor encoder, a graph attention network over a prebuilt weighted knowledge graph, and a cross-modal reasoning block that conditions fused sample representations on graph embeddings. Experiments are conducted on a balanced multimodal gas dataset containing four classes (NoGas, Perfume, Smoke, and Mixture), with seven MQ sensor channels and paired thermal images. We compare four settings: image-only baseline, sensor-only baseline, multimodal fusion baseline without graph knowledge, and the proposed model with knowledge-graph injection. The proposed method achieves the best overall performance, reaching 99.375\% accuracy and 0.99375 macro-F1, outperforming the fusion baseline by 0.3125 percentage points in accuracy and improving the more difficult NoGas and Perfume categories.
+
+\keywords{Multimodal learning \and Gas classification \and Knowledge graph \and Neuro-symbolic AI \and Graph attention network}
+\end{abstract}
+
+\section{Introduction}
+Accurate gas detection and classification are important for industrial safety, environmental monitoring, and intelligent sensing systems. Traditional unimodal approaches often struggle under changing conditions or partial class overlap. Multimodal learning can address this limitation by combining thermal imagery and sensor arrays. Recent studies in multimodal medical and signal intelligence also suggest that structural prior knowledge can improve generalization and interpretability \cite{reviewMultimodalMedicalDiagnostics,multimodalDiagnosisAgents,hybridNeuroSymbolicFusion,neuroSymbolicSignalImageReview}.
+
+Knowledge graphs are increasingly used to encode relational constraints and improve reasoning in AI systems \cite{healthcareKGConstruction,medicalKGSurvey,studyNeuroSymbolicAI,neuroSymbolicExplainability}. In this work, we use a compact prebuilt weighted graph and inject its contextual information into a multimodal classifier using graph attention and cross-modal reasoning.
+
+Our contributions are:
+\begin{enumerate}
+    \item A complete neuro-symbolic multimodal pipeline that fuses thermal images, MQ sensor vectors, and graph-structured relational context.
+    \item A practical graph injection mechanism that can be added to a strong fusion baseline without redesigning the full training pipeline.
+    \item A comparative evaluation across image-only, sensor-only, fusion without graph, and full graph-guided models.
+    \item Empirical evidence that graph injection improves overall accuracy and macro-F1 in a high-accuracy regime.
+\end{enumerate}
+
+\section{Related Work}
+Multimodal deep learning has shown strong results for diagnostics and decision support \cite{reviewMultimodalMedicalDiagnostics,multimodalDiagnosisAgents,s41746_2022}. Neuro-symbolic methods have gained traction because they combine representational power with more transparent reasoning \cite{studyNeuroSymbolicAI,neuroSymbolicExplainability,neuroSymbolicRepBM,neuroSymbolicSignalImageReview}. In knowledge-intensive settings, healthcare and clinical knowledge graph studies highlight practical design choices for graph construction and use \cite{healthcareKGConstruction,medicalKGSurvey,ehrKnowGen,bioengineering11233}.
+
+For neural backbones and reasoning modules, we build on widely adopted architectures including EfficientNet, Transformers, and graph attention networks \cite{efficientnet2019,vaswani2017,gat2018}. Additional local references in our literature set include autonomous machine intelligence and latent-variable viewpoints \cite{autonomousMach,latentVariableLecun,mbe2005382,arxiv2501}.
+
+\section{Dataset and Task Formulation}
+The dataset contains paired thermal images and gas sensor measurements. Sensor channels are MQ2, MQ3, MQ5, MQ6, MQ7, MQ8, and MQ135. Target classes are NoGas, Perfume, Smoke, and Mixture. The dataset is balanced with 1,600 samples per class (6,400 total). A stratified split is used: 70\% train, 15\% validation, and 15\% test.
+
+The task is four-class classification:
+\begin{equation}
+    f(x^{img}, x^{sens}) \rightarrow y \in \{\text{NoGas},\text{Perfume},\text{Smoke},\text{Mixture}\}.
+\end{equation}
+
+Evaluation metrics are accuracy, macro-F1, and per-class precision/recall/F1.
+
+\section{Proposed Method}
+\subsection{Model Overview}
+The model combines three branches: (i) thermal image encoder, (ii) sensor encoder, and (iii) graph encoder with cross-modal reasoning.
+\begin{align}
+z_{img} &= E_{img}(x^{img}), \\
+z_{sens} &= E_{sens}(x^{sens}), \\
+z_{fuse} &= [z_{img};z_{sens}], \\
+H_{KG} &= GAT(G), \\
+z_{reasoned} &= \text{CrossModalReasoning}(z_{fuse},H_{KG}), \\
+\hat{y} &= C(z_{reasoned}).
+\end{align}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+    node distance=6mm and 6mm,
+    block/.style={rectangle, rounded corners, draw=black, align=center, minimum height=8mm, text width=30mm, font=\small},
+    line/.style={-{Latex[length=2mm]}, thick}
+]
+\node[block] (in) {Input Batch\\Thermal Image + 7-D Sensor Vector};
+\node[block, right=of in] (img) {Image Encoder\\EfficientNet-B3 + Projection};
+\node[block, below=of img] (sen) {Sensor Encoder\\MLP + Standardization};
+\node[block, right=of img] (fus) {Multimodal Fusion\\Concatenation};
+\node[block, below=of fus] (kgin) {Prebuilt KG\\Nodes + Weighted Edges};
+\node[block, right=of kgin] (genc) {KG Encoder\\2-layer GAT};
+\node[block, above=of genc] (reason) {Cross-Modal Reasoning\\Multihead Attention + Gate};
+\node[block, right=of reason] (cls) {Classifier\\MLP};
+\node[block, below=of cls] (loss1) {Cross-Entropy Loss};
+\node[block, right=of loss1] (loss2) {KG-aware Regularization\\Entropy + Graph Coherence};
+
+\draw[line] (in) -- (img);
+\draw[line] (in.east) |- (sen.west);
+\draw[line] (img) -- (fus);
+\draw[line] (sen) -- (fus);
+\draw[line] (kgin) -- (genc);
+\draw[line] (fus) -- (reason);
+\draw[line] (genc) -- (reason);
+\draw[line] (reason) -- (cls);
+\draw[line] (cls) -- (loss1);
+\draw[line] (reason.east) |- (loss2.west);
+\end{tikzpicture}
+\caption{End-to-end pipeline of the proposed model, aligned with the implemented architecture and optimization flow.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Encoders and Reasoning Core}
+The image branch uses EfficientNet-B3 with projection to a 512-dimensional embedding. The sensor branch uses a two-layer MLP with normalization and dropout. The graph branch uses a two-layer graph attention network over a prebuilt weighted graph (14 nodes, 100 directed edges). Cross-modal reasoning applies multihead attention from fused sample embeddings to graph node embeddings, then a learned gate injects graph context into the fused representation.
+
+\subsection{Knowledge-Guided Objective}
+The loss combines cross-entropy and graph-aware regularization:
+\begin{equation}
+\mathcal{L}=\mathcal{L}_{CE}+\alpha\mathcal{L}_{entropy}+\beta\mathcal{L}_{coherence}.
+\end{equation}
+
+Here, $\mathcal{L}_{entropy}$ regularizes attention sharpness and $\mathcal{L}_{coherence}$ encourages topology-consistent attention flow.
+
+\section{Experimental Setup}
+\subsection{Training Configuration}
+The main configuration is: seed = 42, patience = 5, learning rate with KG = 0.0007, learning rate without KG = 0.001, gradient clipping = 1.0, label smoothing = 0.05, entropy weight = 0.005, graph coherence weight = 0.01. Thermal images are resized to $256\times256$ and normalized with ImageNet statistics.
+
+\subsection{Compared Modes}
+\begin{enumerate}
+    \item Image-only Baseline.
+    \item Sensor-only Baseline.
+    \item Fusion Baseline (No MKG).
+    \item NeSy (MKG): full model with graph encoding and graph-guided reasoning.
+\end{enumerate}
+
+\section{Results}
+\subsection{Main Quantitative Comparison}
+\begin{table}[t]
+\caption{Test-set comparison of baselines and the proposed method.}
+\label{tab:main}
+\centering
+\begin{tabular}{lcccccc}
+\toprule
+Model & Acc. & Macro-F1 & NoGas F1 & Perfume F1 & Smoke F1 & Mixture F1 \\
+\midrule
+Image-only Baseline & 97.50 & 97.50 & 95.60 & 95.67 & 98.74 & 100.00 \\
+Sensor-only Baseline & 92.92 & 92.91 & 86.12 & 85.53 & 100.00 & 100.00 \\
+Fusion Baseline (No MKG) & 99.06 & 99.06 & 98.14 & 98.11 & 100.00 & 100.00 \\
+\textbf{NeSy (MKG)} & \textbf{99.38} & \textbf{99.38} & \textbf{98.76} & \textbf{98.74} & \textbf{100.00} & \textbf{100.00} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\caption{Absolute improvements of NeSy (MKG) over baselines (percentage points).}
+\label{tab:gains}
+\centering
+\begin{tabular}{lcc}
+\toprule
+Comparison & Accuracy Gain & Macro-F1 Gain \\
+\midrule
+NeSy vs Image-only & +1.875 & +1.872 \\
+NeSy vs Sensor-only & +6.458 & +6.461 \\
+NeSy vs Fusion Baseline & +0.313 & +0.313 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\caption{Precision/recall changes on the two most challenging classes.}
+\label{tab:pr}
+\centering
+\begin{tabular}{lccccc}
+\toprule
+Class & Fusion P & NeSy P & Fusion R & NeSy R & F1 Gain \\
+\midrule
+NoGas & 97.53 & 98.35 & 98.75 & 99.17 & +0.619 \\
+Perfume & 98.73 & 99.16 & 97.50 & 98.33 & +0.632 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{subfigure}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{../output/accuracy_curve_fusion_baseline.png}
+    \caption{Fusion baseline accuracy curve}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{../output/accuracy_curve_nesy.png}
+    \caption{NeSy accuracy curve}
+\end{subfigure}
+\caption{Training accuracy curves exported by the experiment pipeline.}
+\label{fig:acc_curves}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\begin{subfigure}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{../output/loss_curve_fusion_baseline.png}
+    \caption{Fusion baseline loss curve}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{../output/loss_curve_nesy.png}
+    \caption{NeSy loss curve}
+\end{subfigure}
+\caption{Training loss curves exported by the experiment pipeline.}
+\label{fig:loss_curves}
+\end{figure}
+
+The proposed method improves over the fusion baseline by 0.3125 points in both accuracy and macro-F1. Since the baseline error rate is low, this corresponds to approximately 33.3\% relative error reduction.
+
+\section{Discussion}
+Multimodal fusion provides large gains over unimodal baselines, confirming complementary information between thermal imagery and MQ sensor measurements. Adding graph-guided reasoning further improves the high-accuracy regime and especially benefits NoGas and Perfume classes. This suggests that compact relational context can refine difficult boundary cases without requiring a larger model.
+
+\section{Limitations and Future Work}
+This study reports a single dataset and one primary split/seed summary. Future work should include multi-seed analysis, confidence intervals, and significance testing. Additional graph ablation and deployment-level benchmarks are also needed for edge and industrial environments \cite{ngocThanhFJCAI2026,hieuPhamFJCAI2026}.
+
+\section{Conclusion}
+We presented a Springer-style manuscript for a KG-guided neuro-symbolic multimodal gas classifier. The reported results show consistent gains over strong baselines, with improved performance on harder classes and measurable reduction in residual error.
+
+\nocite{autonomousMach,arxiv2501,studyNeuroSymbolicAI,reviewMultimodalMedicalDiagnostics,bioengineering11233,ehrKnowGen,healthcareKGConstruction,hybridNeuroSymbolicFusion,latentVariableLecun,mbe2005382,medicalKGSurvey,multimodalDiagnosisAgents,neuroSymbolicExplainability,neuroSymbolicRepBM,neuroSymbolicSignalImageReview,ngocThanhFJCAI2026,hieuPhamFJCAI2026,s41746_2022,hdPediatrics2015}
+
+\bibliographystyle{splncs04}
+\bibliography{references_baibao}
+
+\end{document}

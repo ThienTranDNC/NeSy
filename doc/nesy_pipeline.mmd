@@ -1,0 +1,14 @@
+flowchart TD
+    A["Input Batch<br/>Thermal Image + 7-D Sensor Vector"] --> B["Image Encoder<br/>EfficientNet-B3 + projection"]
+    A --> C["Sensor Encoder<br/>MLP + standardization"]
+    D["Prebuilt Knowledge Graph<br/>Nodes + weighted edges"] --> E["Knowledge Graph Encoder<br/>Embedding + 2-layer GAT"]
+    B --> F["Multimodal Fusion<br/>Concatenate image and sensor embeddings"]
+    C --> F
+    F --> G["Cross-Modal Reasoning<br/>Patient query attends to KG embeddings"]
+    E --> G
+    G --> H["Classifier<br/>MLP logits over 4 classes"]
+    H --> I["Cross-Entropy Loss"]
+    G --> J["KG-aware Regularization<br/>Attention entropy + graph coherence"]
+    I --> K["Total Loss"]
+    J --> K
+    K --> L["Backward pass + gradient clipping + Adam"]

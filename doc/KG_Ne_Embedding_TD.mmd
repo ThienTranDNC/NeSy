@@ -1,0 +1,22 @@
+flowchart TD
+  A[Input Batch\nImage + Sensor + Label]
+
+  A --> B[Neural Encoders\nImage Encoder + Clinical Encoder]
+  A --> C[KG Input\nNodes + Edges + Weights]
+
+  B --> D[Fusion\nAttentionFusion]
+  C --> E[KG Encoder\nEmbedding + GAT]
+
+  D --> F[Cross-Modal Reasoning\nPatient Query attends KG]
+  E --> F
+
+  F --> G[Classifier\nLogits]
+  G --> H[CE Loss]
+  F --> I[Consistency Loss\nfrom attention maps]
+
+  H --> J[Total Loss\nCE + 0.01 * Consistency]
+  I --> J
+
+  J --> K[Backward]
+  K --> L[Gradient Clip\nmax_norm=1.0]
+  L --> M[Optimizer Step\nAdam]

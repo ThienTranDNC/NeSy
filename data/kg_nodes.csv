@@ -1,0 +1,15 @@
+node_id,node_name
+0,MQ2_Sensor
+1,MQ3_Sensor
+2,MQ5_Sensor
+3,MQ6_Sensor
+4,MQ7_Sensor
+5,MQ8_Sensor
+6,MQ135_Sensor
+7,NoGas_Class
+8,Perfume_Class
+9,Smoke_Class
+10,Mixture_Class
+11,Detection_Capability
+12,Classification_Capability
+13,Sensor_Correlation_Pattern
